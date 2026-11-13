@@ -145,6 +145,7 @@ pub(crate) mod params {
         },
         ParamFamily { document: Some(file_info_document), ..ParamFamily::new(|key| key == "file.fileInfo", run_file_info) },
         ParamFamily {
+            check: Some(conditional_mode_change_dialog::check),
             cancel: Some(filter_dialog::cancel),
             ..ParamFamily::new(|key| key == conditional_mode_change_dialog::COMMAND, conditional_mode_change_dialog::run)
         },
