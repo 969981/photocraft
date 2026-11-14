@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
 use serde_json::{Map, Value, json};
 
 use super::lens_batch_sources;
@@ -71,6 +71,24 @@ pub(crate) fn derive(fields: &mut DialogFields) {
     if fields.bool(HAD_SOURCES) != Some(first.is_some()) {
         fields.set(HAD_SOURCES, first.is_some());
     }
+}
+
+/// Why OK is greyed, as in the reference application (#13986): no source file, or no profile (Match Best Profile off
+/// and no profile file: today `profile` `none`). The corrections do not count. Folder mode lists the folder's images,
+/// so a folder without images lists nothing and counts as no source.
+pub(crate) fn missing(fields: &DialogFields) -> Option<&'static str> {
+    if fields.list(lens_batch_sources::INPUT).is_none_or(|list| list.is_empty()) {
+        Some(tl!("Lens Correction needs at least one source file"))
+    } else if matches!(fields.text("profile").unwrap_or("none"), "none" | "") {
+        Some(tl!("Lens Correction needs a lens profile: auto or generic"))
+    } else {
+        None
+    }
+}
+
+/// The `ParamFamily::check` of the dialog: `ui.dialog.confirm` refuses what the greyed OK does.
+pub(crate) fn check(_app: &mut PhotocraftApp, result: &ParamResult) -> Result<(), Label> {
+    missing(&result.fields).map_or(Ok(()), |why| Err(Label::from(why)))
 }
 
 /// Source Files as the command's `input`: the listed paths in list order, in both modes. What Use, the selection and
