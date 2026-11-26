@@ -165,7 +165,7 @@ pub fn extra_windows(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                 super::tabs::close_document(app, ui.ctx(), doc_id);
             }
         }
-        if output.focus_gained {
+        if output.focus_gained && !app.canvas_tools.mover.dragging() && crate::layer_transfer::pointer_if_armed(app, ui.ctx()).is_none() {
             if app.session.active_index() != Some(doc) {
                 app.session.set_active(doc);
             }
