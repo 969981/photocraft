@@ -2,9 +2,15 @@
 //! the sections Source Files, Destination Folder, Lens Correction Profile and Correction Options,
 //! top to bottom, with the reference captions and the Edge entries in the reference order.
 //!
-//! The rows are the command's params, so OK, `ui.dialog.set` and `ui.dialog.confirm` work as for every form.
+//! The rows are the command's params, so OK, `ui.dialog.set` and `ui.dialog.confirm` work as for every form. Source
+//! Files (#13979) is the row of [`lens_batch_sources`](super::lens_batch_sources): its list is the command's `input`.
 
 use craft::ui::patterns::form_dialogs::{Param, ParamKind};
+use serde_json::{Map, Value, json};
+
+use super::lens_batch_sources;
+
+use crate::PhotocraftApp;
 use craft::ui::runtime::env::Label;
 use craft::ui::runtime::requests::PathKind;
 
@@ -24,13 +30,13 @@ fn folder(key: &str, label: &'static str, default: String) -> Param {
     Param::new(key, label, ParamKind::text(default)).browse(PathKind::Folder)
 }
 
-/// The rows of the dialog, reading the images from `dir`. They open with the reference defaults (#13980): Chromatic
+/// The rows of the dialog, writing the results to `<dir>/corrected`. They open with the reference defaults (#13980): Chromatic
 /// Aberration and Vignette off, File Type PSD; the command's own defaults for scripts and the CLI are unchanged. Correction Options lists the corrections, then scaling and
 /// the edge fill, as the reference's left and right columns read.
-pub(crate) fn rows(dir: String) -> Vec<Param> {
+pub(crate) fn rows(app: &PhotocraftApp, dir: String) -> Vec<Param> {
     vec![
         Param::section(tl!("Source Files")),
-        folder("input", tl!("Input"), dir.clone()),
+        lens_batch_sources::row(!app.session.documents().is_empty()),
         Param::section(tl!("Destination Folder")),
         Param::new("format", tl!("File Type"), ParamKind::choice(opts(&FORMATS), Some("psd".into()))),
         folder("output", tl!("Output"), format!("{dir}/corrected")),
@@ -45,6 +51,16 @@ pub(crate) fn rows(dir: String) -> Vec<Param> {
     ]
 }
 
+/// Source Files as the command's `input`: the listed paths in list order, in both modes. What Use and the selection
+/// keep is not sent.
+pub(crate) fn command_params(map: &mut Map<String, Value>) {
+    map.remove(lens_batch_sources::USE);
+    map.remove(lens_batch_sources::SELECTED);
+    if !map.get(lens_batch_sources::INPUT).is_some_and(Value::is_array) {
+        map.insert(lens_batch_sources::INPUT.into(), json!([]));
+    }
+}
+
 #[cfg(test)]
 #[path = "lens_batch_layout_tests.rs"]
 mod lens_batch_layout_tests;
@@ -52,3 +68,7 @@ mod lens_batch_layout_tests;
 #[cfg(test)]
 #[path = "lens_batch_defaults_tests.rs"]
 mod lens_batch_defaults_tests;
+
+#[cfg(test)]
+#[path = "lens_batch_source_tests.rs"]
+mod lens_batch_source_tests;
