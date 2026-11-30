@@ -13,6 +13,9 @@ const STILL_APPLYING: &str = "Free Transform is still being applied";
 
 const STILL_WARPING: &str = "Warp is still being applied";
 
+/// A smart object's box that no longer maps its source anywhere.
+pub(super) const DEGENERATE_BOX: &str = "The transform box is degenerate";
+
 /// Whether `layer` is a type layer with no Warp Text stored.
 fn unwarped_type(app: &PhotocraftApp, layer: u64) -> bool {
     app.session.active().and_then(|st| st.doc.layer(LayerId(layer))).is_some_and(|l| matches!(&l.content, LayerContent::Text(text) if text.warp.is_none()))
@@ -29,9 +32,11 @@ pub fn commit(app: &mut PhotocraftApp) {
     }
     let Some(mut t) = app.ui.transform.take() else { return };
     let mut preview = app.transform_preview.take();
-    // An untouched box closes without a step: a ⌥⌘T copy or a place stays.
+    // An untouched box closes without a step: a ⌥⌘T copy or a place stays. A smart object's box
+    // opens away from its frame's corners, so the session alone can't tell ([`FreeTransform::untouched`]).
+    let (untouched, map) = (t.untouched(), t.doc_map());
     let result = match t.session.commit() {
-        TransformRequest::Apply(result) => Some(result),
+        TransformRequest::Apply(result) if !untouched => Some(result),
         _ => None,
     };
     // Type without a Warp Text opens at Arc 0 (#12499): left so, Enter adds no step and stores
@@ -57,6 +62,23 @@ pub fn commit(app: &mut PhotocraftApp) {
     let quad = result.state.quad.map(|p| [whole_if_noise(p.x), whole_if_noise(p.y)]);
     let interpolation = result.interpolation.id();
     let warp = result.warp.map(|w| w.warp);
+    // A smart object's box is over its source: what the commit applies is the change in document
+    // space since the box opened, the preview rect's corners through it.
+    let (rect, quad) = match (t.placed, map) {
+        (Some(p), Some(m)) if warp.is_none() => {
+            let b = p.frame;
+            let mapped = [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|(x, y)| {
+                let at = m.apply(Point::new(x, y));
+                [at.x, at.y]
+            });
+            if mapped.iter().flatten().any(|v| !v.is_finite()) {
+                return keep_open(app, t, preview, DEGENERATE_BOX.into());
+            }
+            ([b.x0, b.y0, b.x1, b.y1], mapped)
+        }
+        (Some(_), None) if warp.is_none() => return keep_open(app, t, preview, DEGENERATE_BOX.into()),
+        _ => (rect, quad),
+    };
     if t.selection {
         let mut p = json!({"rect": rect, "interpolation": interpolation});
         match &warp {
