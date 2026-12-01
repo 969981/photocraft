@@ -135,7 +135,7 @@ pub(super) fn group_from_layers(s: &mut Session, p: &Value) -> Result<Value> {
     if ids.iter().any(|id| doc.is_background(*id)) {
         return Err(EngineError::Other("the Background layer can't go into a group".into()));
     }
-    group_layers_with(s, p, &ids, ids.len() == 1, false)
+    group_layers_with(s, p, &ids, ids.len() == 1, false, "Create Group from Layers")
 }
 
 /// Group Layers (⌘G) moves the explicit layer or the selection into a new, collapsed group.
@@ -144,17 +144,17 @@ pub fn group_layers(s: &mut Session, p: &Value) -> Result<Value> {
         Some(id) => vec![id],
         None => selected(s),
     };
-    group_layers_with(s, p, &ids, false, true)
+    group_layers_with(s, p, &ids, false, true, "Group Layers")
 }
 
 /// Creates the group at the topmost target, preserving layer order and applying the dialog's
 /// options in the same history step. `tag_layers` passes a colour on to the layers inside.
-fn group_layers_with(s: &mut Session, p: &Value, ids: &[LayerId], expanded: bool, tag_layers: bool) -> Result<Value> {
+fn group_layers_with(s: &mut Session, p: &Value, ids: &[LayerId], expanded: bool, tag_layers: bool, history_label: &str) -> Result<Value> {
     if ids.is_empty() {
         return Err(EngineError::Other("no layer selected".into()));
     }
     let opts = crate::group_options::GroupOptions::parse("layer.groupLayers", p)?;
-    let gid = s.edit("Group Layers", |doc, active| {
+    let gid = s.edit(history_label, |doc, active| {
         // A base takes the layers clipped to it into the group, still clipped, whether they were
         // selected or not; a clipped layer that goes in without its base is released, as in the
         // reference application (#14713).
