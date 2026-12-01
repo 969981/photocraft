@@ -134,6 +134,9 @@ mod export_submenu_separator_tests;
 mod arrange_menu_order_tests;
 
 #[cfg(test)]
+mod view_show_mesh_edit_pins_tests;
+
+#[cfg(test)]
 mod arrange_menu_icons_tests;
 
 #[cfg(test)]

@@ -55,7 +55,7 @@ impl Default for Show {
             brush_preview: true,
             slices: true,
             notes: true,
-            mesh: false,
+            mesh: true,
             edit_pins: true,
             count: true,
             canvas_guides: true,
