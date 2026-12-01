@@ -165,15 +165,18 @@ pub fn extra_windows(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                 super::tabs::close_document(app, ui.ctx(), doc_id);
             }
         }
-        if output.focus_gained && !app.canvas_tools.mover.dragging() && crate::layer_transfer::pointer_if_armed(app, ui.ctx()).is_none() {
-            if app.session.active_index() != Some(doc) {
-                app.session.set_active(doc);
-            }
+        if output.focus_gained {
+            // Keep `floating` back-to-front order aligned with native OS window stacking even when a
+            // drag or layer transfer defers switching the active document.
             if let Some(pos) = app.ui.document_windows.floating.iter().position(|(g, _)| g.id == id)
                 && pos + 1 < app.ui.document_windows.floating.len()
             {
                 let entry = app.ui.document_windows.floating.remove(pos);
                 app.ui.document_windows.floating.push(entry);
+            }
+            if !app.canvas_tools.mover.dragging() && crate::layer_transfer::pointer_if_armed(app, ui.ctx()).is_none() && app.session.active_index() != Some(doc)
+            {
+                app.session.set_active(doc);
             }
         }
         // A window that took the wanted size shows the whole image: centre it. One the work area capped
