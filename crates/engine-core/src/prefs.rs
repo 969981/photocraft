@@ -567,6 +567,12 @@ mod cmds;
 mod customize;
 mod files;
 #[cfg(test)]
+mod legacy_channel_tests;
+#[cfg(test)]
+mod legacy_undo_tests;
+#[cfg(test)]
+mod menus_color_list_tests;
+#[cfg(test)]
 mod menus_hideable_tests;
 mod saved;
 mod shortcuts;
@@ -574,14 +580,16 @@ mod store;
 mod validate;
 
 pub use cmds::specs;
+pub use customize::MENU_COLORS;
 #[cfg(test)]
 pub(crate) use files::write_files_atomically;
 pub use saved::{LEGACY_PREFS_FILE, SavedPrefs, SavedPrefsExt, parse_legacy_prefs, parse_legacy_slots, parse_prefs_json, reset_value};
 #[cfg(not(target_arch = "wasm32"))]
 pub use saved::{read_saved, store_options};
 pub use shortcuts::{
-    ALTERNATE_SHORTCUTS, BindKind, MAX_ALTERNATES, MIXER_BRUSH_COMMANDS, PLAY_SHORTCUT_PREFIX, ShortcutSet, TEMPORARY_TOOLS, alternate_keys, bindable_items,
-    conflicts, default_alternates, is_action_key, normalize_shortcut, reserved_shortcut,
+    ALTERNATE_SHORTCUTS, BindKind, LEGACY_CHANNEL_SHORTCUTS, LEGACY_UNDO_SHORTCUTS, MAX_ALTERNATES, MIXER_BRUSH_COMMANDS, PLAY_SHORTCUT_PREFIX, ShortcutSet,
+    TEMPORARY_TOOLS, alternate_keys, bindable_items, conflicts, default_alternates, is_action_key, normalize_shortcut, replaced_by_legacy_channel_keys,
+    reserved_shortcut, undo_key,
 };
 use store::read_lenient;
 pub use store::{InvalidPref, PREFS_VERSION, PrefsStore, read_section};
@@ -1627,6 +1635,17 @@ pub struct Preferences {
     pub shortcut_sets: BTreeMap<String, ShortcutSet>,
     /// The saved set in use ("" for the defaults).
     pub shortcut_set: String,
+    /// Edit › Keyboard Shortcuts › Use Legacy Undo Shortcuts (#14319). Read when the
+    /// preferences load at launch, where it picks the undo keys of the run
+    /// ([`Preferences::legacy_undo_keys`]); a change takes effect at the next start.
+    pub use_legacy_undo_shortcuts: bool,
+    /// The undo keys this run uses: [`Preferences::use_legacy_undo_shortcuts`] as it was at
+    /// launch ([`PrefsStore::launch`]). Not saved, and no later edit changes it.
+    #[serde(skip)]
+    pub legacy_undo_keys: bool,
+    /// Edit › Keyboard Shortcuts › Use Legacy Channel Shortcuts (#14325): in an RGB document
+    /// ⌘1…⌘7 target the channels one key lower ([`LEGACY_CHANNEL_SHORTCUTS`]). Takes effect at once.
+    pub use_legacy_channel_shortcuts: bool,
     pub menus: MenuCustomization,
     pub toolbar: ToolbarCustomization,
     /// Edit › Check Spelling: words added to the dictionary ("Add").
@@ -1817,7 +1836,7 @@ impl Preferences {
         match self.shortcuts.get(id) {
             Some(s) if s.is_empty() => None,
             Some(s) => Some(s.as_str()),
-            None => default,
+            None => shortcuts::undo_key(id, default, self.legacy_undo_keys),
         }
     }
 
