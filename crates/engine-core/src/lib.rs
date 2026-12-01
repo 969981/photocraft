@@ -333,6 +333,8 @@ mod embed_all_linked_tests;
 #[cfg(test)]
 mod fill_layer_mode_tests;
 #[cfg(test)]
+mod group_layers_starts_open_tests;
+#[cfg(test)]
 mod new_layer_name_counter_tests;
 
 #[cfg(test)]
