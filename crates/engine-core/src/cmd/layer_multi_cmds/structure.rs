@@ -135,13 +135,14 @@ pub(super) fn group_from_layers(s: &mut Session, p: &Value) -> Result<Value> {
     group_layers_with(s, p, &ids, ids.len() == 1, false)
 }
 
-/// Group Layers (⌘G) moves the explicit layer or the selection into a new, collapsed group.
+/// Group Layers (⌘G) moves the explicit layer or the selection into a new group: open when it
+/// holds one layer or group, collapsed for a multi-selection (#18492).
 pub fn group_layers(s: &mut Session, p: &Value) -> Result<Value> {
     let ids = match crate::commands::explicit_layer(s, p)? {
         Some(id) => vec![id],
         None => selected(s),
     };
-    group_layers_with(s, p, &ids, false, true)
+    group_layers_with(s, p, &ids, ids.len() == 1, true)
 }
 
 /// Creates the group at the topmost target, preserving layer order and applying the dialog's
