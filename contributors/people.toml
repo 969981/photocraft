@@ -361,3 +361,6 @@ sync_github_name = true
 
 [people.MMexicann]
 display_name = "mexicann"
+
+[people.beingDurgesh]
+sync_github_name = true
