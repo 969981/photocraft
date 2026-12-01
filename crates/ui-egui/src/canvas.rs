@@ -218,6 +218,9 @@ pub fn canvas_view(
     if active && !app.dialog_open() && matches!(shown.output.press.phase, PressPhase::Down { .. }) {
         crate::spring_tools::note_canvas_press(app);
     }
+    if matches!(shown.output.press.phase, PressPhase::Down { .. }) {
+        crate::nudge_bundle::note_canvas_press(app);
+    }
     if let Some(stored) = stored
         && let Some(current) = app.ui.views.get(idx)
         && let Some(asked) = current.pending.strip_prefix(&stored.pending[..])
@@ -265,6 +268,14 @@ mod layer_edges_tests;
 #[cfg(test)]
 #[path = "canvas/move_readout_arrows_tests.rs"]
 mod move_readout_arrows_tests;
+
+#[cfg(test)]
+#[path = "canvas/move_autonest_option_tests.rs"]
+mod move_autonest_option_tests;
+
+#[cfg(test)]
+#[path = "canvas/move_reference_point_drag_tests.rs"]
+mod move_reference_point_drag_tests;
 
 #[cfg(test)]
 mod live_frame_tests;
