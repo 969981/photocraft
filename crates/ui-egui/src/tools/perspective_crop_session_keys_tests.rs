@@ -197,3 +197,25 @@ fn an_applied_quad_gives_the_keys_back() {
     tap(&mut h, Key::V, Modifiers::NONE);
     assert_eq!(h.state().ui.tool, Tool::Move);
 }
+
+/// Tools may share a key (#10267). A tool the user gave another group's letter is in that group, so a pending quad
+/// keeps that letter whichever of its tools the runtime fires; a key that is no tool letter still runs.
+#[test]
+fn a_pending_quad_keeps_a_letter_tools_share_and_not_another_key() {
+    let mut h = harness();
+    for (tool, key) in [("move", "B"), ("hand", "B"), ("zoom", "F6")] {
+        h.state_mut().run("prefs.set", json!({"path": format!("shortcuts.tools.select.{tool}"), "value": key})).unwrap();
+    }
+    h.run_steps(2);
+    draw_quad(&mut h);
+    for shift_switch in [true, false] {
+        h.state_mut().session.edit_prefs(|p| p.tools.use_shift_key_for_tool_switch = shift_switch);
+        for m in [Modifiers::NONE, Modifiers::SHIFT] {
+            tap(&mut h, Key::B, m);
+            assert_eq!(h.state().ui.tool, Tool::PerspectiveCrop, "B leaves the tool (Shift switch: {shift_switch})");
+            assert!(quad(h.state()).is_some());
+        }
+    }
+    tap(&mut h, Key::F6, Modifiers::NONE);
+    assert_eq!(h.state().ui.tool, Tool::Zoom, "a key the user gave a tool runs as before");
+}
