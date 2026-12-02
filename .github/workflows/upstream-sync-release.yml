@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '27 */6 * * *'
   workflow_dispatch:
+  push:
+    branches:
+      - 'chore/ci-trim-and-main-runs'
+    paths:
+      - '.github/workflows/upstream-sync-release.yml'
 
 permissions:
   contents: write
