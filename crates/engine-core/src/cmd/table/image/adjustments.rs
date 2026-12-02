@@ -125,6 +125,7 @@ pub fn specs() -> Vec<CommandSpec> {
             // Brightness/Contrast also refuses a hidden pixel layer (#14359).
             enabled: match kind {
                 "brightnessContrast" => crate::adjust_cmds::brightness_contrast_enabled,
+                "exposure" => crate::adjust_cmds::exposure_enabled,
                 _ => crate::adjust_cmds::has_adjustable,
             },
             run: |s, p| {
