@@ -25,6 +25,7 @@ pub fn is_live(id: &str) -> bool {
         || UI_IDS.get_or_init(|| UI_COMMANDS.iter().map(|c| c.0).collect()).contains(id)
         || id.starts_with(super::DOCUMENT_ITEM)
         || id == "view.proofSetup.custom"
+        || id == "type.convertTextShape"
         || crate::tool_shortcuts::tool(id).is_some()
         || panel_alias(id).is_some()
         || crate::panel_docking::toggle_panel(id).is_some()
@@ -271,6 +272,14 @@ pub fn base_rows(app: &PhotocraftApp) -> Vec<Row> {
         && let Some(item) = find(&mut rows, "window.arrange.newWindowForDocument")
     {
         item.label = format!("New Window for {}", st.doc.name);
+    }
+    // Type › Convert Point/Paragraph: one slot; engine still registers both convert ids for
+    // automation, so drop their Type-menu rows here (#18338).
+    rows.retain(|r| !matches!(r.command.id.as_str(), "type.convertToParagraphText" | "type.convertToPointText"));
+    if let Some(item) = find(&mut rows, "type.convertTextShape") {
+        let (label, enabled) = super::state::type_convert_slot(app);
+        item.label = label.into();
+        item.enabled = enabled;
     }
     // File › Open Recent: a dynamic submenu of recently opened files, after Open as Smart Object… (#14053).
     if let Some(after) = rows.iter().position(|i| i.command.id == "file.openAsSmartObject").or_else(|| rows.iter().position(|i| i.command.id == "file.openAs"))
